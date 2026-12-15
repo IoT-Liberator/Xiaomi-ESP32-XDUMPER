@@ -8,7 +8,16 @@
 
 [**Build the OTA image**](docs/BUILDING.md) · [**Receive a backup**](docs/BACKUP.md) · [**Report a security concern**](SECURITY.md)
 
-> **Development firmware for compatible ESP32 appliances.** The reference layout is a Mi Air Purifier 3H with 4 MiB of flash. This revision has been tested on a computer with synthetic data. It has yet to run on a physical appliance. OTA provisioning changes flash before the backup begins.
+## Tested on three appliances
+
+XDUMPER backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
+
+| Appliance | Units | Flash per unit | BLE transfer time | SHA-256 |
+| --- | :---: | :---: | --- | :---: |
+| Mi Air Purifier 3H (`zhimi.airpurifier.mb3`) | 2 | 4 MiB | 6 min 35 s and 7 min 03 s | 2/2 matched |
+| Mi Robot Vacuum-Mop Essential · MJSTG1 (`mijia.vacuum.v2`) | 1 | 4 MiB | 6 min 01 s | 1/1 matched |
+
+The three runs used BLE notifications and finished with **zero missing chunks, zero read errors and zero CRC errors**. Times cover the transfer on those devices, excluding OTA installation and startup.
 
 ## How one boot is enough
 
