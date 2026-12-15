@@ -1,0 +1,40 @@
+name: XDUMPER firmware
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref_type != 'tag'
+    name: Host tests and OTA image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tools/ci-build.sh
+
+  release:
+    if: github.ref_type == 'tag'
+    name: Build and publish OTA release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tools/ci-build.sh
+      - name: Publish the OTA package and SHA-256 checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Xiaomi ESP32 XDUMPER ${GITHUB_REF_NAME#v}" \
+            --notes-from-tag build/xdumper-ota.bin build/SHA256SUMS

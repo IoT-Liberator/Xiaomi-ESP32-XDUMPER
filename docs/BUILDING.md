@@ -42,6 +42,12 @@ The package name `ble-dumper` is intentional. The firmware recognizes its own ap
 | `build/xdumper.bin` | ESP32 application image |
 | `build/xdumper-ota.bin` | Application with the CRC trailer for the [OTA workflow](BACKUP.md#provision-over-the-air) |
 
+## Automated releases
+
+[GitHub Actions](../.github/workflows/firmware.yml) runs the host suite and builds the OTA package on Ubuntu for pull requests and pushes to `main`. A `v*.*.*` tag runs the same [build script](../tools/ci-build.sh) from the tagged commit and publishes `xdumper-ota.bin` and `SHA256SUMS` as [release assets](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases).
+
+For a release, update the package version in `Cargo.toml` and `Cargo.lock` so the application descriptor carries that version. Push an annotated tag such as `v0.9.0` with the release notes in its message.
+
 ## How the image fits in RAM
 
 The [linker layout](../ld/xdump_memory.x) places code and constants in internal RAM. The stock bootloader can load only part of the executable address range directly. The [image builder](../tools/mkimage.py) stages the remaining code in available data RAM and records where each section belongs. At boot, [the startup code](../src/stage0.rs) copies the staged sections into place before the normal Rust runtime starts.

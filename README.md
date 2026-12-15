@@ -6,7 +6,9 @@
 
 **Back up your Xiaomi appliance’s ESP32 flash before switching firmware.** XDUMPER arrives as an over-the-air update, runs entirely from internal RAM and sends the backup straight to your computer over Bluetooth LE. After a successful backup, the appliance restarts with its original Xiaomi firmware.
 
-[**Build the OTA image**](docs/BUILDING.md) · [**Receive a backup**](docs/BACKUP.md) · [**Report a security concern**](SECURITY.md)
+[**Download the OTA image**](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/xdumper-ota.bin) · [Release notes and SHA-256](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest) · [Backup guide](docs/BACKUP.md) · [Build from source](docs/BUILDING.md)
+
+Prepare the [BLE client](docs/BACKUP.md#prepare-the-client) before installing the update. The OTA package overwrites the inactive application slot before the backup begins.
 
 ## Tested on three appliances
 

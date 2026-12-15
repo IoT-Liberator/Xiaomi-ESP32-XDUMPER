@@ -19,9 +19,15 @@ Use a **private file outside the checkout** containing the credentials for your 
 
 Choose a new private destination for each session. The client writes the output path you supply even if verification fails. Reusing the path can overwrite a good backup.
 
+## Get the OTA package
+
+Download **[xdumper-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/xdumper-ota.bin)** and [SHA256SUMS](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/SHA256SUMS) from the [same release](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest). In the download directory, run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. A matching package prints `xdumper-ota.bin: OK`.
+
+You can also [build from source](BUILDING.md#firmware). The equivalent file is `build/xdumper-ota.bin`. The release checksum applies to the downloaded package.
+
 ## Provision over the air
 
-1. [Build the image](BUILDING.md#firmware) for a compatible classic ESP32. Use the OTA package **`build/xdumper-ota.bin`** with the appliance’s existing authorized Xiaomi OTA update workflow. A compatible updater is required separately. This project provides the package and BLE client.
+1. On a compatible classic ESP32 appliance, select **`xdumper-ota.bin`** in the existing authorized Xiaomi OTA update workflow. A compatible updater is required separately. This project provides the package and BLE client.
 2. The updater writes the package into the inactive application slot and schedules that slot for boot. The package is a single ESP32 application with an OTA checksum trailer. It contains neither a bootloader nor a partition table.
 3. On restart, the bootloader loads the application into internal RAM. The startup code moves staged sections into their final locations. On the normal path it selects the previous Xiaomi application for the next boot, erases the temporary slot and copies the original app into that slot. It reads the copy back and checks the embedded digest when present.
 4. The firmware computes the flash digest and advertises as **XDUMPER**. If it finds no usable device token, it cannot authenticate a client and serves no backup.
