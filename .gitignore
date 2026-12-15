@@ -1,0 +1,27 @@
+# Rust, Xtensa and OTA outputs
+/target*/
+/build/
+/tools/host-test/target/
+*.elf
+*.map
+*.bin
+*.ota
+
+# Local backups, credentials and bench captures
+/out/
+/backups/
+/local-secrets/
+*.json
+*.dump
+*.pcap*
+*.log
+*.key
+*.pem
+.env
+.env.*
+
+# Python and local tooling
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store

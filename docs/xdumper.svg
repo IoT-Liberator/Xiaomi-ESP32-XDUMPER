@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1040 236" width="1040" height="236" role="img" aria-labelledby="name description">
+  <title id="name">IoT Liberator · XDUMPER</title>
+  <desc id="description">One boot. One local backup. An ESP32 running from RAM sends a verified backup over Bluetooth LE.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2="0.45">
+      <stop stop-color="#081d30"/><stop offset="1" stop-color="#10384a"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" x2="0.93" y1="0" y2="1">
+      <stop stop-color="#23746f"/><stop offset="1" stop-color="#11364a"/>
+    </linearGradient>
+    <pattern id="grid" width="19" height="19" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.25" fill="#6acad0" opacity=".23"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1040" height="236" rx="18"/></clipPath>
+    <path id="pins" d="M0 0v13m12-7v13m12-7v13m12-7v13m12-7v13m12-7v13m12-7v13m12-7v13"/>
+    <path id="trace" d="M0 0h62l25-25h90"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1040" height="236" fill="url(#sky)"/>
+    <path d="M470 0h570v236H415z" fill="url(#grid)"/>
+    <g fill="none" stroke="#286071" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M509-3v26l47 47h64m-80-73v23l34 34h80m-242 182 52-52h62l35-35h46"/>
+      <path d="M459 236l32-32h52l39-39h32M797-2v28l-81 81m40-109v17l-62 62"/>
+      <path d="M752 236v-32l57-57h40l15 15h185M793 239v-24l48-48m121-51h91m-93 22h91"/>
+      <use xlink:href="#trace" x="462" y="106"/><use xlink:href="#trace" x="477" y="126"/>
+      <path d="M890 73V58l30-30h135m-138 45 21-21h119"/>
+      <g fill="#286071" stroke="none">
+        <circle cx="462" cy="106" r="4"/><circle cx="477" cy="126" r="4"/>
+        <circle cx="890" cy="73" r="4"/><circle cx="917" cy="73" r="4"/>
+      </g>
+    </g>
+    <g font-family="Verdana, DejaVu Sans, sans-serif">
+      <text x="48" y="52" font-weight="bold" font-size="21" fill="#f3fbff">IoT <tspan fill="#68efca">Liberator</tspan></text>
+      <path d="M228 35v20" stroke="#52778a" stroke-width="2"/>
+      <text x="248" y="52" font-size="18" letter-spacing="3.5" fill="#c6dce5">ESP32</text>
+      <text x="43" y="139" font-size="77" letter-spacing="-4" font-weight="bold" fill="#f3fbff"><tspan fill="#68efca">X</tspan>DUMPER</text>
+      <text x="48" y="190" font-size="27" fill="#cee4ea">One boot. One local backup.</text>
+    </g>
+    <g stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+      <path d="M540 151l111-56 111 56-111 56z" fill="#071d2e" stroke="#327789"/>
+      <path d="M540 151v10l111 56 111-56v-10l-111 56z" fill="#0b293b" stroke="#327789"/>
+      <g stroke="#ffcc72" stroke-width="6">
+        <use xlink:href="#pins" x="555" y="146"/>
+        <use xlink:href="#pins" transform="translate(747 146) scale(-1 1)"/>
+      </g>
+      <path d="M540 95v39l111 56 111-56V95l-111 56z" fill="#0a283a" stroke="#57bda8"/>
+      <path d="M540 116l111 56 111-56m-111 35v38" fill="none" stroke="#357b79"/>
+      <path d="M540 95l111-56 111 56-111 56z" fill="url(#lid)" stroke="#68efca"/>
+      <path d="M568 95l83-42 83 42-83 42z" fill="#0a293b" stroke="#48988e" stroke-width="2"/>
+      <circle cx="567" cy="98" r="4.5" fill="#ffcc72"/>
+      <text transform="matrix(.84 .42 -.84 .42 639 101)" fill="#b9ffeb" text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="38" font-weight="bold" letter-spacing="2">RAM</text>
+      <g stroke="#68efca" fill="none" stroke-width="5">
+        <path d="M784 102q15 16 0 32m15-46q28 30 0 60m16-74q42 44 0 88"/>
+      </g>
+      <circle cx="775" cy="118" r="4" fill="#68efca"/>
+      <g transform="translate(873 64)">
+        <rect width="110" height="112" rx="17" fill="#0a2638" stroke="#499393"/>
+        <rect width="110" height="99" rx="17" fill="#123d4c" stroke="#68efca"/>
+        <path d="M55 19v41M36 42l19 19 19-19M27 67v11h56V67" fill="none" stroke="#e0fbfa" stroke-width="5"/>
+        <circle cx="101" cy="92" r="24" fill="#ffcc72" stroke="#103447" stroke-width="5"/>
+        <path d="M91 92l7 7 13-15" fill="none" stroke="#0a2638" stroke-width="4.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+[package]
+name    = "ble-dumper"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+description = "One-boot ESP32 flash backup over authenticated Bluetooth LE"
+repository = "https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER"
+
+[dependencies]
+embassy-executor = "0.10.0"
+embassy-futures = "0.1"
+embassy-sync = "0.8"
+embassy-time = "0.5.0"
+esp-alloc = { git = "https://github.com/esp-rs/esp-hal.git", rev = "0a6a528b9ae6ab689534ef319464c38f073b005f", features = ["esp32"] }
+esp-bootloader-esp-idf = { git = "https://github.com/esp-rs/esp-hal.git", rev = "0a6a528b9ae6ab689534ef319464c38f073b005f", features = ["esp32"] }
+esp-hal = { git = "https://github.com/esp-rs/esp-hal.git", rev = "0a6a528b9ae6ab689534ef319464c38f073b005f", features = ["log-04", "unstable", "esp32"] }
+esp-rtos = { git = "https://github.com/esp-rs/esp-hal.git", rev = "0a6a528b9ae6ab689534ef319464c38f073b005f", features = ["esp-radio", "embassy", "log-04", "esp32"] }
+esp-radio = { git = "https://github.com/esp-rs/esp-hal.git", rev = "0a6a528b9ae6ab689534ef319464c38f073b005f", features = ["ble", "log-04", "unstable", "esp32"] }
+heapless = "0.9"
+static_cell = "2.1.1"
+log = { version = "0.4.27", features = ["release_max_level_off", "max_level_off"] }
+trouble-host = { version = "0.8.0", features = ["default-packet-pool-mtu-255", "derive"] }
+
+[features]
+# Test image: write-path matrix on a scratch sector, never touches otadata (src/stage0.rs).
+probe = []
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+debug            = true
+opt-level        = "s"
+lto              = "fat"
+codegen-units    = 1

@@ -1,0 +1,25 @@
+[build]
+target = "xtensa-esp32-none-elf"
+
+[target.xtensa-esp32-none-elf]
+rustflags = [
+  # Absolute source paths in panic locations consume scarce bootstrap RAM and
+  # make the image size depend on the length of the builder's Cargo home.
+  "-Zlocation-detail=line,column",
+  # RAM-only layout and the stage0 entry point: see ld/xdump_link.x and src/stage0.rs.
+  "-C", "link-arg=-Wl,-Txdump_link.x",
+  "-C", "link-arg=-nostartfiles",
+  "-C", "link-arg=-Wl,-Map=target/ble-dumper.map",
+  # The PHY blob's debug print goes to a no-op in src/main.rs (IRAM: see there).
+  "-C", "link-arg=-Wl,--wrap=phy_printf",
+]
+
+[env]
+# Library logging is compiled out to fit in RAM. Firmware messages use UART0 via the ROM.
+ESP_LOG = "off"
+# The Xiaomi units carry ESP32 rev1.0 silicon (eFuse, bench 2026-12-08); esp-hal's default minimum
+# is v3.0 and its init asserts it. Nothing this image uses depends on a rev3 fix (no PSRAM).
+ESP_HAL_CONFIG_MIN_CHIP_REVISION = "100"
+
+[unstable]
+build-std = ["core", "alloc"]

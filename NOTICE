@@ -1,0 +1,9 @@
+Xiaomi-ESP32-XDUMPER
+IoT Liberator
+
+The linker scripts in ld/ adapt parts of esp-hal and esp-bootloader-esp-idf
+from the esp-rs/esp-hal repository (Copyright 2021 esp-rs), used under the
+Apache License 2.0. XDUMPER changes the memory layout, section placement,
+entry point and default hooks for execution from internal RAM.
+
+https://github.com/esp-rs/esp-hal/tree/0a6a528b9ae6ab689534ef319464c38f073b005f

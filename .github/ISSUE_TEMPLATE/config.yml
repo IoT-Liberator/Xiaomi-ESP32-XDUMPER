@@ -1,0 +1,7 @@
+contact_links:
+  - name: Report a security concern privately
+    url: https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/security/advisories/new
+    about: Keep security details, backups and device information out of public issues.
+  - name: Ask the community
+    url: https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/discussions
+    about: Discuss models, builds and backup workflows.
