@@ -4,11 +4,13 @@
 [![Sponsor d3vi1](https://img.shields.io/badge/%E2%99%A5_Sponsor-d3vi1-b32368?style=flat-square)](https://github.com/sponsors/d3vi1)
 [![Discussions](https://img.shields.io/badge/Ask_a_question-Discussions-215577?style=flat-square)](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/discussions)
 
-**Back up your Xiaomi appliance’s ESP32 flash before switching firmware.** XDUMPER arrives as an over-the-air update, runs entirely from internal RAM and sends the backup straight to your computer over Bluetooth LE. After a successful backup, the appliance restarts with its original Xiaomi firmware.
+**Back up your Xiaomi appliance’s ESP32 flash before switching firmware.** XDUMPER arrives as an over-the-air update, runs entirely from internal RAM and sends the backup straight to your computer over Bluetooth LE. After a successful backup, the appliance restarts with its previous Xiaomi or IoT Liberator Matter firmware.
 
 [**Download the OTA image**](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/xdumper-ota.bin) · [Release notes and SHA-256](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest) · [Backup guide](docs/BACKUP.md) · [Build from source](docs/BUILDING.md)
 
 Prepare the [BLE client](docs/BACKUP.md#prepare-the-client) before installing the update. The OTA package overwrites the inactive application slot before the backup begins.
+
+The download above points to the latest published Xiaomi package. The 0.9.1 packages below are local candidates; no 0.9.1 tag or release has been published.
 
 ## Choose the firmware already running on your appliance
 
@@ -17,11 +19,11 @@ Prepare the [BLE client](docs/BACKUP.md#prepare-the-client) before installing th
 | Xiaomi | xdumper-xiaomi.bin from the 0.9.1 local build | The complete post-installation SPI flash snapshot and readable eFuse registers | Xiaomi |
 | IoT Liberator Matter 0.9.1 | xdumper-matter-ota.bin from the matching Matter build | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 
-**Matter support is in testing.** The owner requests a single maintenance boot over the local network. The signed companion preserves the previous Matter application as the return target and sends the full flash backup over authenticated BLE. Wi-Fi settings, pairing data and other private storage are included. The normal Matter update channel continues to accept only newer firmware for the installed project. [See the backup guide](docs/BACKUP.md#matter-and-xiaomi-full-flash-backup).
+The owner requests a single Matter maintenance boot over the local network. The signed companion preserves the previous Matter application as the return target and sends the full flash backup over authenticated BLE. Wi-Fi settings, pairing data and other private storage are included. The normal Matter update channel continues to accept only newer firmware for the installed project. [See the backup guide](docs/BACKUP.md#matter-and-xiaomi-full-flash-backup).
 
-## Tested on three appliances
+## Tested on appliances
 
-The Xiaomi workflow in release **0.9.0** backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. The new Matter mode in 0.9.1 has no physical-device result yet. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
+The published Xiaomi workflow in **0.9.0** backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
 
 | Appliance | Units | Flash per unit | BLE transfer time | SHA-256 |
 | --- | :---: | :---: | --- | :---: |
@@ -30,9 +32,13 @@ The Xiaomi workflow in release **0.9.0** backed up **two Mi Air Purifier 3H unit
 
 The three runs used BLE notifications and finished with **zero missing chunks, zero read errors and zero CRC errors**. Times cover the transfer on those devices, excluding OTA installation and startup.
 
+The signed **0.9.1 Matter XDUMPER candidate** (`xdumper-matter-ota.bin`, SHA-256 `f6ef101ec5c327826c25fbdee1a56a91535ad982b45f7cfac2646eb44e4e1717`) also ran on **two 3H units and one MJSTG1**. On each unit, an authenticated HMAC BLE session saved the full 4 MiB post-restoration flash snapshot and 124 software-readable eFuse RDATA bytes (INFO v5). Device and local flash SHA-256 digests matched, as did the local eFuse digest; there were zero missing chunks, read errors and CRC errors. Each reported `copy_status = 0` and `RD_DIS = 0`, and returned to confirmed Matter 0.9.1 after DONE. The physical flash prefixes in both application slots matched the exact signed Matter application installed for this test.
+
+Those installed Matter applications were an earlier signed 0.9.1 candidate. Matter application images rebuilt after removal of an unrequested `replace_stock` gate differ and have only simulator validation so far. The **XDUMPER image hash above did not change**. These physical results do not validate the rebuilt Matter application images or the 0.9.1 Xiaomi XDUMPER package.
+
 ## How one boot is enough
 
-The key moment comes **before Bluetooth starts**. Once the program is in RAM, XDUMPER selects the original Xiaomi slot for the next boot. It then erases its own slot and fills it with a verified copy of the Xiaomi application.
+The key moment comes **before Bluetooth starts**. Once the program is in RAM, XDUMPER selects the previous application slot for the next boot. It then erases its own slot and fills it with a verified copy of that application. The table shows the Xiaomi path; the Matter companion follows the same return pattern with the previous Matter application.
 
 | Step on a two-slot device | Original slot | Update slot | Running now |
 | --- | --- | --- | --- |
