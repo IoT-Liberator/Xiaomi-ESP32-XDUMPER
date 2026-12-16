@@ -27,8 +27,8 @@ RECORD_LEN = 4 + 236 + 4
 INFO_OFFSET = 0xFFFFFFFF
 AUTH_OFFSET = 0xFFFFFFE0
 STAGE0 = {
-    0: "otadata switched to Xiaomi",
-    1: "otadata already on Xiaomi",
+    0: "otadata switched to original application",
+    1: "otadata already on original application",
     2: "otadata unusable: the dumper destroyed its own image, the bootloader falls back to Xiaomi",
     -1: "partition table not stock",
     -2: "own slot unknown",
@@ -53,7 +53,7 @@ STEPS = {
 }
 HASH_SKIPPED = 0xFFFFFFFF
 COPY = {
-    0: "Xiaomi image copied over the dumper's slot, verified",
+    0: "Original image copied over the dumper's slot, verified",
     1: "copy skipped (see stage 0 for boot status)",
     -1: "erase failed",
     -2: "write failed",
@@ -78,8 +78,11 @@ def parse_info(data):
     if data[:8] != b"XDUMPINF":
         raise ValueError("bad INFO magic")
     version = struct.unpack_from("<I", data, 8)[0]
-    if version != 3:
-        raise ValueError(f"INFO version {version}, this client reads version 3")
+    if version not in (3, 5):
+        raise ValueError(f"INFO version {version}, this client reads versions 3 and 5")
+    expected = 236 if version == 5 else 112
+    if len(data) != expected:
+        raise ValueError(f"INFO version {version} requires {expected} bytes")
     w = struct.unpack_from("<18I", data, 8)
 
     def s32(x):
@@ -87,6 +90,8 @@ def parse_info(data):
 
     return {
         "version": w[0],
+        "scope": "spi-flash-and-efuse" if version == 5 else "spi-flash",
+        "efuse_snapshot": data[112:236] if version == 5 else None,
         "flash_size": w[1],
         "chunk": w[2],
         "stage0_ran": bool(w[3]),
@@ -117,7 +122,7 @@ class Dump:
     """What has arrived so far, from either transfer mode."""
 
     def __init__(self):
-        self.info = self.image = self.missing = None
+        self.info = self.image = self.missing = self.efuse = None
         self.bad = self.records = self.total = 0
         self.t0 = time.monotonic()
 
@@ -136,6 +141,7 @@ class Dump:
         if off == INFO_OFFSET:
             if self.info is None:
                 self.info = parse_info(data)
+                self.efuse = self.info.pop("efuse_snapshot")
                 size = self.info["flash_size"]
                 self.image = bytearray(b"\xff" * size)
                 self.missing = set(range(0, size, self.info["chunk"]))
@@ -143,8 +149,8 @@ class Dump:
                 self.t0 = time.monotonic()
                 i = self.info
                 print(
-                    f"unit:    flash {i['flash_size'] // 1024} KiB, dumper slot {i['dumper_slot']}, "
-                    f"Xiaomi slot {i['xiaomi_slot']} ({i['xiaomi_image_len']} B), boot {i['boot']}, "
+                    f"unit:    {i['scope']} {i['flash_size'] // 1024} KiB, dumper slot {i['dumper_slot']}, "
+                    f"Return slot {i['xiaomi_slot']} ({i['xiaomi_image_len']} B), boot {i['boot']}, "
                     f"writer: {i['writer']}"
                 )
                 print(
@@ -373,22 +379,32 @@ async def dump(args):
             f"{len(d.missing)} chunks still missing after {args.max_passes} retries, e.g. "
             f"{', '.join(hex(o) for o in sorted(d.missing)[:8])}"
         )
-    with open(args.out, "wb") as f:
-        f.write(d.image)
-    with open(args.out + ".info.json", "w") as f:
-        json.dump(
-            dict(
-                d.info,
-                local_sha256=digest,
-                records=d.records,
-                crc_errors=d.bad,
-                mode=mode,
-                seconds=round(elapsed),
-                missing=sorted(d.missing),
-            ),
-            f,
-            indent=1,
-        )
+    def private_write(path, data):
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as output:
+            os.fchmod(output.fileno(), 0o600)
+            output.write(data)
+
+    private_write(args.out, d.image)
+    efuse_digest = None
+    if d.efuse is not None:
+        efuse_digest = hashlib.sha256(d.efuse).hexdigest()
+        private_write(args.out + ".efuse.bin", d.efuse)
+        print(f"{args.out}.efuse.bin: {len(d.efuse)} readable eFuse bytes sha256={efuse_digest}")
+    report = dict(
+        d.info,
+        local_sha256=digest,
+        efuse_sha256=efuse_digest,
+        efuse_bytes=len(d.efuse) if d.efuse is not None else 0,
+        efuse_rd_dis=(int.from_bytes(d.efuse[:4], "little") >> 16) & 0xF
+        if d.efuse is not None else None,
+        records=d.records,
+        crc_errors=d.bad,
+        mode=mode,
+        seconds=round(elapsed),
+        missing=sorted(d.missing),
+    )
+    private_write(args.out + ".info.json", (json.dumps(report, indent=1) + "\n").encode())
     if d.info["read_errors"] == HASH_SKIPPED:
         print(
             "the unit skipped its hash (its previous boot died hashing): nothing to compare against"

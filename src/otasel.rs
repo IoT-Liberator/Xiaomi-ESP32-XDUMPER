@@ -66,6 +66,9 @@ impl Layout {
 const APPDESC_OFF: u32 = 0x20;
 const APPDESC_MAGIC: u32 = 0xABCD_5432;
 /// `project_name` in our esp_app_desc_t (CARGO_PKG_NAME), which identifies this image in flash.
+#[cfg(feature = "matter")]
+const PROJECT: &[u8] = b"xdumper-matter\0";
+#[cfg(not(feature = "matter"))]
 const PROJECT: &[u8] = b"ble-dumper\0";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
