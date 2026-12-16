@@ -42,6 +42,7 @@ EXEC_TARGETS = [
     (0x40078000, 0x40080000),
     (0x40080000, 0x400A0000),
     (0x400A0000, 0x400B8000),
+    (0x400C0000, 0x400C2000),  # RTC fast RAM: Matter NVS reader, staged by stage 1
 ]
 
 

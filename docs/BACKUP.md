@@ -35,6 +35,11 @@ This snapshot is taken after slot replacement, as in the original Xiaomi
 workflow. On successful completion or a watchdog reset, the device returns
 to Matter. INFO version 5 identifies the 0.9.1 full-flash plus eFuse format.
 
+Use the **current Matter LAN token** in the private client file. The companion
+reads it from the live Wi-Fi broker journal in the device-record range and
+checks the enrollment record when present. It refuses an old Xiaomi token or
+an inconsistent record; a factory reset may change the token.
+
 The 0.9.1 BLE client also saves the readable eFuse RDATA registers into
 a separate file with suffix .efuse.bin. The classic ESP32 exposes 124 bytes in this order.
 

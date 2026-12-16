@@ -71,7 +71,7 @@ For a release, update the package version in `Cargo.toml` and `Cargo.lock` so th
 
 ## How the image fits in RAM
 
-The [linker layout](../ld/xdump_memory.x) places code and constants in internal RAM. The stock bootloader can load only part of the executable address range directly. The [image builder](../tools/mkimage.py) stages the remaining code in available data RAM and records where each section belongs. At boot, [the startup code](../src/stage0.rs) copies the staged sections into place before the normal Rust runtime starts.
+The [linker layout](../ld/xdump_memory.x) places code and constants in internal RAM. The Matter token reader occupies RTC fast instruction RAM. The stock bootloader can load only part of the executable address range directly. The [image builder](../tools/mkimage.py) stages the remaining code in available data RAM and records where each section belongs. At boot, [the startup code](../src/stage0.rs) copies the staged sections into place before the normal Rust runtime starts.
 
 The packer replays those moves against the ELF and inspects early calls with objdump. A successful run includes these two lines.
 

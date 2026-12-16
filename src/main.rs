@@ -19,6 +19,8 @@ mod rom;
 mod auth;
 #[cfg(feature = "matter")]
 mod matter;
+#[cfg(feature = "matter")]
+mod nvs_token;
 mod otasel;
 mod persist;
 mod restore;
@@ -83,6 +85,7 @@ const RNG_DATA: usize = 0x3FF7_5144;
 
 /// miIO token candidates from the data partitions of at most 256 KiB (auth.rs), from the table
 /// `otasel` found (0x8000 if it found none).
+#[cfg(not(feature = "matter"))]
 fn find_tokens(flash: &mut RtFlash<'_>, out: &mut [[u8; 16]; auth::MAX_TOKENS]) -> usize {
     let mut n = 0;
     let mut table = [0u32; 0xC00 / 4];
@@ -546,7 +549,15 @@ async fn main(_s: Spawner) {
     // Access control: the challenge needs this unit's token; without one nobody could answer it.
     let did = efuse_did();
     let mut tokens = [[0u8; 16]; auth::MAX_TOKENS];
+    #[cfg(not(feature = "matter"))]
     let ntokens = find_tokens(&mut flash, &mut tokens);
+    #[cfg(feature = "matter")]
+    let ntokens = if let Some(token) = nvs_token::current(&mut flash) {
+        tokens[0] = token;
+        1
+    } else {
+        0
+    };
     xlog!(
         I,
         "DID %u, %u token candidate(s)",

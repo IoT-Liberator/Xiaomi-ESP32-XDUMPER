@@ -12,7 +12,7 @@ Include the commit, appliance model, original firmware version, test environment
 
 ## Backup privacy
 
-The client proves knowledge of a device token. The DID is visible during the exchange. A device can retain older token values in flash, so a change of token alone does not guarantee that earlier values have stopped working.
+The client proves knowledge of a device token. The DID is visible during the exchange. The Xiaomi mode scans manufacturer records, which can retain older tokens. Matter mode reads the active token from its validated device-record journal, checks the enrollment record when present and does not accept a stale Xiaomi token.
 
 The application adds no encryption to the backup stream. A successful challenge and matching SHA-256 digest tell you about access and transfer integrity. They do not provide confidentiality. Use a controlled radio environment and protect both the output directory and the computer receiving the backup. The
 0.9.1 eFuse file contains all software-readable RDATA registers. Values hidden

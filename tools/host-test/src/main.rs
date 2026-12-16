@@ -6,12 +6,17 @@ mod fixture;
 #[cfg(feature = "matter")]
 #[path = "../../../src/matter.rs"]
 mod matter;
+#[cfg(feature = "matter")]
+#[path = "../../../src/nvs_token.rs"]
+mod nvs_token;
 #[path = "../../../src/otasel.rs"]
 mod otasel;
 #[path = "../../../src/restore.rs"]
 mod restore;
 #[cfg(feature = "matter")]
 mod return_to_matter;
+#[cfg(all(feature = "matter", test))]
+mod nvs_token_case;
 #[path = "../../../src/sha256.rs"]
 mod sha256;
 use otasel::*;

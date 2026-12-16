@@ -50,6 +50,8 @@ The snapshot captures flash **after** slot replacement. Both slots then hold the
 
 Every unit advertises as **XDUMPER**. The client recognizes your appliance by its device ID (DID). For each connection, the ESP32 sends a fresh 16-byte random challenge and the DID. The client uses your device’s **miIO token** as the key to compute an HMAC-SHA256 tag over the random bytes followed by the DID. Knowing the DID alone is insufficient.
 
+In Matter mode, XDUMPER reads the active LAN token from Matter's device-record journal in flash and checks the matching enrollment record. An old Xiaomi token cannot authorize a Matter backup after token rotation.
+
 After authentication, the client receives **236-byte chunks** over BLE. CRC-32 catches damaged records. Once the client has all the bytes, it compares its own SHA-256 digest with the one the ESP32 computed over flash. A verified transfer ends with this line.
 
 ```text

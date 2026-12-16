@@ -38,6 +38,7 @@ pub fn answer(key: &[u8], nonce: &[u8; 16], did: u64) -> [u8; 32] {
     hmac_sha256(key, &msg)
 }
 
+#[cfg(not(feature = "matter"))]
 fn hex_val(c: u8) -> Option<u8> {
     match c {
         b'0'..=b'9' => Some(c - b'0'),
@@ -46,6 +47,7 @@ fn hex_val(c: u8) -> Option<u8> {
     }
 }
 
+#[cfg(not(feature = "matter"))]
 fn is_hex(c: u8) -> bool {
     hex_val(c).is_some() || c.is_ascii_uppercase() && c <= b'F'
 }
@@ -53,6 +55,7 @@ fn is_hex(c: u8) -> bool {
 /// Token values in `buf`: `token`, then within 32 bytes a run of exactly 32 lowercase hex
 /// characters (not part of a longer hex run). Appends new ones to `out[..*n]`. A value cut by the
 /// end of `buf` is missed: callers scan overlapping windows (`SCAN_OVERLAP`).
+#[cfg(not(feature = "matter"))]
 pub fn scan_tokens(buf: &[u8], out: &mut [[u8; 16]; MAX_TOKENS], n: &mut usize) {
     let mut i = 0;
     while i + 5 <= buf.len() {
@@ -86,4 +89,5 @@ pub fn scan_tokens(buf: &[u8], out: &mut [[u8; 16]; MAX_TOKENS], n: &mut usize) 
 }
 
 /// Bytes each scan window repeats from the previous one: a whole match (5 + 32 + 32 + 1).
+#[cfg(not(feature = "matter"))]
 pub const SCAN_OVERLAP: usize = 72;
