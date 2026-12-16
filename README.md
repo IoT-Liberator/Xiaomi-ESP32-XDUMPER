@@ -10,9 +10,18 @@
 
 Prepare the [BLE client](docs/BACKUP.md#prepare-the-client) before installing the update. The OTA package overwrites the inactive application slot before the backup begins.
 
+## Choose the firmware already running on your appliance
+
+| Installed firmware | Package | What you receive | Next boot |
+| --- | --- | --- | --- |
+| Xiaomi | `xdumper-ota.bin` from XDUMPER | The post-installation flash snapshot described below | Xiaomi |
+| IoT Liberator Matter 0.9.1 | `xdumper-matter-ota.bin` from the matching Matter build | The signed ESP32 application only | Matter |
+
+**Matter support is in testing.** The owner requests a single maintenance boot over the local network. The Matter build leaves Wi-Fi settings, fabric keys, pairing data and other private storage out of the backup. The normal Matter update channel continues to accept only newer firmware for the installed project. [See the Matter backup guide](docs/BACKUP.md#matter-application-backup).
+
 ## Tested on three appliances
 
-XDUMPER backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
+The Xiaomi workflow backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
 
 | Appliance | Units | Flash per unit | BLE transfer time | SHA-256 |
 | --- | :---: | :---: | --- | :---: |

@@ -42,6 +42,26 @@ The package name `ble-dumper` is intentional. The firmware recognizes its own ap
 | `build/xdumper.bin` | ESP32 application image |
 | `build/xdumper-ota.bin` | Application with the CRC trailer for the [OTA workflow](BACKUP.md#provision-over-the-air) |
 
+## Matter companion
+
+Run the host tests above again with `--features matter`. The extra suite
+covers both slot orders, signature extent, private storage preservation
+and selection of the original Matter app on restart.
+
+```sh
+cargo build --release --locked --features matter
+python3 tools/mkimage.py \
+  target/xtensa-esp32-none-elf/release/ble-dumper \
+  build/xdumper-matter-app.bin --objdump xtensa-esp-elf-objdump
+```
+
+The executable name stays the same. The image descriptor becomes
+`xdumper-matter`. This intermediate is unsigned and has no Xiaomi trailer.
+The [Matter firmware repository](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter)
+builds a pinned revision in a separate job, signs this intermediate with
+the ESP32 release key, and verifies the final Matter OTA payload. The XDUMPER
+workflow has no access to that key.
+
 ## Automated releases
 
 [GitHub Actions](../.github/workflows/firmware.yml) runs the host suite and builds the OTA package on Ubuntu for pull requests and pushes to `main`. A `v*.*.*` tag runs the same [build script](../tools/ci-build.sh) from the tagged commit and publishes `xdumper-ota.bin` and `SHA256SUMS` as [release assets](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases).

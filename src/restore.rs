@@ -34,6 +34,10 @@ pub fn replace_self<T: FlashOps>(
     feed: &mut dyn FnMut(),
 ) -> CopyStatus {
     let size = crate::otasel::layout(f).map_or(0, |l| l.size_of(this));
+    #[cfg(feature = "matter")]
+    if len.saturating_add(crate::matter::SIGNATURE_BYTES) > size {
+        return CopyStatus::Skipped;
+    }
     if size == 0 || len > size {
         return CopyStatus::Skipped;
     }
@@ -52,6 +56,9 @@ pub fn replace_self<T: FlashOps>(
     }
 
     // 2. Copy sectors 1..n, then sector 0.
+    #[cfg(feature = "matter")]
+    let n = crate::matter::copied_sectors(len);
+    #[cfg(not(feature = "matter"))]
     let n = len.div_ceil(SECTOR);
     for s in (1..n).chain(0..1) {
         feed();

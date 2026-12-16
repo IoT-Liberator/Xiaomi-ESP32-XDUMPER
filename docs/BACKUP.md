@@ -19,13 +19,41 @@ Use a **private file outside the checkout** containing the credentials for your 
 
 Choose a new private destination for each session. The client writes the output path you supply even if verification fails. Reusing the path can overwrite a good backup.
 
-## Get the OTA package
+## Matter application backup
+
+On an appliance already running IoT Liberator Matter 0.9.1, use the matching
+`xdumper-matter-ota.bin` from the Matter build and the authenticated LAN
+maintenance operation `miIO.xdumper`. An appliance running 0.9.0 needs its
+ordinary signed firmware update first. Preserve any original Xiaomi slot
+you still need. Running the companion overwrites the inactive slot.
+
+The updater checks the Matter header, release version, application descriptor
+and signature. The companion selects the previous Matter application for
+the next boot. It returns only the application bytes including the IDF v1
+signature. In the [BLE client](#receive-over-bluetooth-le), save the result
+as `application.bin` and check for INFO version 4 and `matter-signed-app`.
+The original Xiaomi workflow uses INFO version 3 and `spi-flash`.
+
+Verify the saved application separately using the trusted public key for the
+installed build. A BLE digest match only confirms the transfer.
+
+```sh
+espsecure verify-signature --version 1 --keyfile esp32-signing-public.pem application.bin
+```
+
+The client must report a verified transfer and the signature tool must report
+`Signature is valid.` This file contains no partition table, settings or Matter
+fabric. A complete device restore requires more than the application file.
+
+## Get the OTA package for Xiaomi
 
 Download **[xdumper-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/xdumper-ota.bin)** and [SHA256SUMS](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/SHA256SUMS) from the [same release](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest). In the download directory, run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. A matching package prints `xdumper-ota.bin: OK`.
 
 You can also [build from source](BUILDING.md#firmware). The equivalent file is `build/xdumper-ota.bin`. The release checksum applies to the downloaded package.
 
 ## Provision over the air
+
+The following steps apply to Xiaomi firmware.
 
 1. On a compatible classic ESP32 appliance, select **`xdumper-ota.bin`** in the existing authorized Xiaomi OTA update workflow. A compatible updater is required separately. This project provides the package and BLE client.
 2. The updater writes the package into the inactive application slot and schedules that slot for boot. The package is a single ESP32 application with an OTA checksum trailer. It contains neither a bootloader nor a partition table.
@@ -56,13 +84,13 @@ Check **both** the slot status and the backup result. They answer different ques
 
 | Client output or field in `flash.bin.info.json` | What it tells you |
 | --- | --- |
-| `stage0_status = 0` | The boot selector points to the Xiaomi slot. |
+| `stage0_status = 0` | The boot selector points to the original application slot. |
 | `copy_status = 0` | The temporary slot now holds a verified copy of the original application. |
 | `copy_status = 1` or a negative number | Replacement was skipped or failed. A successful transfer alone cannot confirm slot restoration. |
 | `stage0_status = 2` | A fallback invalidated the XDUMPER image so the bootloader could try another app. This differs from a verified copy. |
 | `MATCHES the unit's own SHA-256` and exit code 0 | All chunks arrived, the ESP32 reported zero read errors and the two digests agree. |
 | `NOT VERIFIED` or a nonzero exit | Treat any output as unverified. A file can exist despite missing bytes, a skipped hash or read errors. |
 
-A complete run produces **`flash.bin`** and **`flash.bin.info.json`**. Keep both private, along with the credential file and terminal output. The backup covers SPI flash and excludes eFuse register contents. This tool does not write backups back to an appliance.
+A complete run produces **`flash.bin`** and **`flash.bin.info.json`**. Keep both private, along with the credential file and terminal output. A Xiaomi backup covers SPI flash and excludes eFuse register contents. A Matter backup covers the signed application alone. This tool does not write backups back to an appliance.
 
 For help, share only the model, versions, transfer mode, numeric status codes and a redacted description in [Discussions](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/discussions).

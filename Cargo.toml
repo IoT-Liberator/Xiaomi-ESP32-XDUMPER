@@ -1,6 +1,6 @@
 [package]
 name    = "ble-dumper"
-version = "0.9.0"
+version = "0.9.1"
 edition = "2024"
 publish = false
 license = "Apache-2.0"
@@ -23,6 +23,8 @@ log = { version = "0.4.27", features = ["release_max_level_off", "max_level_off"
 trouble-host = { version = "0.8.0", features = ["default-packet-pool-mtu-255", "derive"] }
 
 [features]
+# Signed companion for a local Matter backup session.
+matter = []
 # Test image: write-path matrix on a scratch sector, never touches otadata (src/stage0.rs).
 probe = []
 

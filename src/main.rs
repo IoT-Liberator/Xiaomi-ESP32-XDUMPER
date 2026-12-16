@@ -17,6 +17,8 @@
 #[macro_use]
 mod rom;
 mod auth;
+#[cfg(feature = "matter")]
+mod matter;
 mod otasel;
 mod persist;
 mod restore;
@@ -44,7 +46,22 @@ use esp_radio::ble::controller::BleConnector;
 use trouble_host::att::{AttClient, AttReq};
 use trouble_host::prelude::*;
 
+#[cfg(not(feature = "matter"))]
 esp_bootloader_esp_idf::esp_app_desc!();
+#[cfg(feature = "matter")]
+use esp_bootloader_esp_idf as boot;
+#[cfg(feature = "matter")]
+boot::esp_app_desc!(
+    env!("CARGO_PKG_VERSION"),
+    "xdumper-matter",
+    boot::BUILD_TIME,
+    boot::BUILD_DATE,
+    boot::ESP_IDF_COMPATIBLE_VERSION,
+    boot::MMU_PAGE_SIZE,
+    0,
+    u16::MAX,
+    boot::SECURE_VERSION
+);
 
 /// Bytes of flash per chunk. A notification is 4 (L2CAP) + 3 (ATT) + 4 + 236 + 4 = 251 bytes: exactly
 /// one link-layer packet at the maximum LE data length, so none is split in two.
@@ -175,7 +192,7 @@ struct Info {
 
 impl Info {
     const MAGIC: &'static [u8; 8] = b"XDUMPINF";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = if cfg!(feature = "matter") { 4 } else { 3 };
     const WORDS: usize = 18;
     const LEN: usize = 8 + 4 * Self::WORDS + 32;
 
@@ -291,6 +308,7 @@ fn session_end(to_xiaomi: bool) -> ! {
 /// Serves records: INFO, then the flash chunk by chunk, then INFO again.
 struct Streamer<'d> {
     flash: RtFlash<'d>,
+    base: u32,
     capacity: u32,
     info: [u8; Info::LEN],
     cursor: u32,
@@ -375,7 +393,7 @@ impl Streamer<'_> {
         } else {
             let mut words = [0u32; CHUNK_DATA / 4];
             let len = (self.capacity - off).min(CHUNK_DATA as u32) as usize;
-            if !restore::read_retry(&mut self.flash, off, &mut words[..len / 4]) {
+            if !restore::read_retry(&mut self.flash, self.base + off, &mut words[..len / 4]) {
                 // Served with a CRC that cannot match: the client drops it and gets the chunk again
                 // on the next pass; substitute bytes never pass as flash content.
                 words.fill(0xEEEE_EEEE);
@@ -451,7 +469,20 @@ async fn main(_s: Spawner) {
         flash.writer
     );
 
-    // 2. Replace our own slot with the Xiaomi image (first boot of an attempt only).
+    #[cfg(not(feature = "matter"))]
+    let base = 0;
+    #[cfg(feature = "matter")]
+    let (base, capacity) = match s0
+        .filter(|r| r.status == 0 && first)
+        .and_then(|r| matter::source(&mut flash, r.this, r.other, r.other_len))
+    {
+        Some(range) => range,
+        None => {
+            xlog!(E, "Matter return image unavailable, no backup session");
+            session_end(xiaomi_next)
+        }
+    };
+    // 2. Copy the application only after restoring its boot selection.
     let mut copy = CopyStatus::Skipped;
     let mut copy_len = 0;
     if let Some(r) = s0 {
@@ -481,7 +512,7 @@ async fn main(_s: Spawner) {
     match copy {
         CopyStatus::Done => xlog!(
             I,
-            "Xiaomi image copied over our slot and verified (%u bytes)",
+            "Original image copied over our slot and verified (%u bytes)",
             copy_len
         ),
         CopyStatus::Skipped => xlog!(I, "copy skipped: our slot left as it is"),
@@ -512,13 +543,13 @@ async fn main(_s: Spawner) {
         session_end(to_xiaomi);
     }
 
-    // 3. Hash the whole flash, as it will be served (skipped if the last boot died in it).
+    // 3. Hash the exact backup range, as it will be served (skipped if the last boot died in it).
     let (sha, read_errors) = if panic_step == persist::STEP_HASH {
         xlog!(W, "hash skipped: the last boot died in it");
         ([0u8; 32], HASH_SKIPPED)
     } else {
         persist::step(persist::STEP_HASH);
-        restore::sha256_range(&mut flash, 0, capacity, &mut rom::wdt_feed)
+        restore::sha256_range(&mut flash, base, capacity, &mut rom::wdt_feed)
     };
     if read_errors != 0 && read_errors != HASH_SKIPPED {
         xlog!(
@@ -557,6 +588,7 @@ async fn main(_s: Spawner) {
     };
     let mut streamer = Streamer {
         flash,
+        base,
         capacity,
         info: [0; Info::LEN],
         cursor: INFO_OFFSET,
@@ -724,7 +756,7 @@ async fn watchdog(session: &Session) {
                 );
             }
             if session.to_xiaomi {
-                xlog!(I, "rebooting into Xiaomi");
+                xlog!(I, "rebooting into previous application");
             }
             Timer::after_millis(200).await;
             session_end(session.to_xiaomi);
@@ -988,11 +1020,7 @@ async fn serve<P: PacketPool>(
                                 left = count.unwrap_or(u32::MAX).max(1);
                                 progress.restart(off);
                                 if off == INFO_OFFSET {
-                                    xlog!(
-                                        I,
-                                        "client: stream the whole flash (ATT MTU %u)",
-                                        mtu as u32
-                                    );
+                                    xlog!(I, "client: stream the backup (ATT MTU %u)", mtu as u32);
                                 } else if left == u32::MAX {
                                     xlog!(I, "client: stream from 0x%06x", off);
                                 } else {

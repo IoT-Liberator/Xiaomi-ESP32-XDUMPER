@@ -3,9 +3,10 @@
 set -euo pipefail
 
 echo "::group::Synthetic flash tests"
-cargo test --release --locked --offline \
-  --manifest-path tools/host-test/Cargo.toml \
-  --target "$(rustc -vV | sed -n 's/^host: //p')"
+host_args=(--release --locked --offline --manifest-path tools/host-test/Cargo.toml
+  --target "$(rustc -vV | sed -n 's/^host: //p')")
+cargo test "${host_args[@]}"
+cargo test "${host_args[@]}" --features matter
 echo "::endgroup::"
 
 echo "::group::Espressif Xtensa Rust and GCC"
@@ -37,3 +38,11 @@ python3 tools/mkimage.py \
   build/xdumper.bin --ota build/xdumper-ota.bin \
   --objdump xtensa-esp-elf-objdump
 (cd build && sha256sum xdumper-ota.bin | tee SHA256SUMS)
+
+
+# Build the application-only companion separately. The matching Matter
+# workflow owns the release signing identity and the final CHIP header.
+cargo build --features matter --release --locked
+python3 tools/mkimage.py \
+  target/xtensa-esp32-none-elf/release/ble-dumper \
+  build/xdumper-matter-app.bin --objdump xtensa-esp-elf-objdump
