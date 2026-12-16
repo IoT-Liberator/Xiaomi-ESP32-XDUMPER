@@ -21,7 +21,7 @@ Prepare the [BLE client](docs/BACKUP.md#prepare-the-client) before installing th
 
 ## Tested on three appliances
 
-The Xiaomi workflow backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
+The Xiaomi workflow in release **0.9.0** backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. The new Matter mode in 0.9.1 has no physical-device result yet. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
 
 | Appliance | Units | Flash per unit | BLE transfer time | SHA-256 |
 | --- | :---: | :---: | --- | :---: |
