@@ -45,8 +45,9 @@ The package name `ble-dumper` is intentional. The firmware recognizes its own ap
 ## Matter companion
 
 Run the host tests above again with `--features matter`. The extra suite
-covers both slot orders, signature extent, private storage preservation
-and selection of the original Matter app on restart.
+covers both slot orders, signature extent, complete flash hashing, storage
+preservation and selection of the original Matter app on restart. The
+client checks INFO version 5 and saves the readable eFuse snapshot separately.
 
 ```sh
 cargo build --release --locked --features matter

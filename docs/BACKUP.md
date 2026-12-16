@@ -19,31 +19,41 @@ Use a **private file outside the checkout** containing the credentials for your 
 
 Choose a new private destination for each session. The client writes the output path you supply even if verification fails. Reusing the path can overwrite a good backup.
 
-## Matter application backup
+## Matter and Xiaomi full-flash backup
 
 On an appliance already running IoT Liberator Matter 0.9.1, use the matching
-`xdumper-matter-ota.bin` from the Matter build and the authenticated LAN
-maintenance operation `miIO.xdumper`. An appliance running 0.9.0 needs its
+xdumper-matter-ota.bin from the Matter build and the authenticated LAN
+maintenance operation miIO.xdumper. An appliance running 0.9.0 needs its
 ordinary signed firmware update first. Preserve any original Xiaomi slot
 you still need. Running the companion overwrites the inactive slot.
 
 The updater checks the Matter header, release version, application descriptor
 and signature. The companion selects the previous Matter application for
-the next boot. It returns only the application bytes including the IDF v1
-signature. In the [BLE client](#receive-over-bluetooth-le), save the result
-as `application.bin` and check for INFO version 4 and `matter-signed-app`.
-The original Xiaomi workflow uses INFO version 3 and `spi-flash`.
+the next boot, copies that application into its own slot, then sends a
+SHA-256-checked snapshot of the complete SPI flash over authenticated BLE.
+This snapshot is taken after slot replacement, as in the original Xiaomi
+workflow. On successful completion or a watchdog reset, the device returns
+to Matter. INFO version 5 identifies the 0.9.1 full-flash plus eFuse format.
 
-Verify the saved application separately using the trusted public key for the
-installed build. A BLE digest match only confirms the transfer.
+The 0.9.1 BLE client also saves the readable eFuse RDATA registers into
+a separate file with suffix .efuse.bin. The classic ESP32 exposes 124 bytes in this order.
 
-```sh
-espsecure verify-signature --version 1 --keyfile esp32-signing-public.pem application.bin
-```
+| Block | RDATA register offsets | Bytes |
+| --- | --- | ---: |
+| 0 | 0x00 through 0x18 | 28 |
+| 1 | 0x38 through 0x54 | 32 |
+| 2 | 0x58 through 0x74 | 32 |
+| 3 | 0x78 through 0x94 | 32 |
 
-The client must report a verified transfer and the signature tool must report
-`Signature is valid.` This file contains no partition table, settings or Matter
-fabric. A complete device restore requires more than the application file.
+The INFO record carries these bytes with a CRC. The client records their
+local SHA-256 and the RD_DIS flags in the private info report. Hardware
+read protection can conceal key material, and the saved value of a
+protected field must not be treated as its underlying programmed value.
+
+The previous 0.9.0 Xiaomi package sends the complete 4 MiB SPI flash
+without eFuse data and remains readable by the updated client. The
+0.9.1 Xiaomi package uses the same full-flash workflow and adds the
+eFuse snapshot. Keep all outputs private.
 
 ## Get the OTA package for Xiaomi
 
@@ -91,6 +101,6 @@ Check **both** the slot status and the backup result. They answer different ques
 | `MATCHES the unit's own SHA-256` and exit code 0 | All chunks arrived, the ESP32 reported zero read errors and the two digests agree. |
 | `NOT VERIFIED` or a nonzero exit | Treat any output as unverified. A file can exist despite missing bytes, a skipped hash or read errors. |
 
-A complete run produces **`flash.bin`** and **`flash.bin.info.json`**. Keep both private, along with the credential file and terminal output. A Xiaomi backup covers SPI flash and excludes eFuse register contents. A Matter backup covers the signed application alone. This tool does not write backups back to an appliance.
+A complete run produces flash.bin and flash.bin.info.json. Version 0.9.1 also produces flash.bin.efuse.bin. Keep every output private, along with the credential file and terminal output. The backup covers SPI flash after slot replacement. This tool does not write backups back to an appliance.
 
 For help, share only the model, versions, transfer mode, numeric status codes and a redacted description in [Discussions](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/discussions).

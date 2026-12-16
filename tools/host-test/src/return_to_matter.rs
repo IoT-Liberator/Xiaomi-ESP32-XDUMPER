@@ -30,6 +30,12 @@ fn pair(app: &[u8], utility: &[u8]) {
         assert_eq!(booted_slot(&mut f), Some(previous));
         assert_eq!(find_self(&mut f), None);
         assert_eq!(sha256_range(&mut f, start, size, &mut || {}), (sha(app), 0));
+        let whole_flash = sha(&f.d);
+        let flash_bytes = f.d.len() as u32;
+        assert_eq!(
+            sha256_range(&mut f, 0, flash_bytes, &mut || {}),
+            (whole_flash, 0)
+        );
         for slot in [this, previous] {
             assert_eq!(&f.d[slot as usize..slot as usize + app.len()], app);
         }

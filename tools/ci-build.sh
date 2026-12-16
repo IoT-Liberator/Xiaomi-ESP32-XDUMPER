@@ -7,6 +7,7 @@ host_args=(--release --locked --offline --manifest-path tools/host-test/Cargo.to
   --target "$(rustc -vV | sed -n 's/^host: //p')")
 cargo test "${host_args[@]}"
 cargo test "${host_args[@]}" --features matter
+python3 -B -m unittest discover -s host -p "test_*.py"
 echo "::endgroup::"
 
 echo "::group::Espressif Xtensa Rust and GCC"

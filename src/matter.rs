@@ -1,4 +1,5 @@
-//! Limit the backup to the previous ESP-IDF app, excluding flash used for private storage.
+//! Validate the previous signed Matter app before its slot is selected for return.
+//! The backup itself covers the complete post-restoration flash snapshot.
 use crate::otasel::{self, FlashOps, SECTOR, SLOT_SIZE, SLOT0, SLOT1};
 use crate::restore::{bytes, read_retry};
 pub const SIGNATURE_BYTES: u32 = 68;

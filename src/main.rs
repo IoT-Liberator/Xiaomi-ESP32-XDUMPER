@@ -132,6 +132,23 @@ fn efuse_did() -> u64 {
     ((w(0).swap_bytes() as u64) << 32) | w(1).swap_bytes() as u64
 }
 
+/// A read-only snapshot of every classic ESP32 eFuse RDATA register.
+/// BLK0 has seven words. BLK1, BLK2 and BLK3 have eight each. Hardware
+/// read protection may make a block unreadable, as indicated by RD_DIS.
+const EFUSE_BYTES: usize = 31 * 4;
+
+fn efuse_snapshot() -> [u8; EFUSE_BYTES] {
+    let mut snapshot = [0u8; EFUSE_BYTES];
+    for index in 0..31usize {
+        let reg = if index < 7 { index } else { index + 7 };
+        unsafe {
+            let value = ((EFUSE_BASE + reg * 4) as *const u32).read_volatile();
+            (snapshot.as_mut_ptr().add(index * 4) as *mut u32).write_unaligned(value);
+        }
+    }
+    snapshot
+}
+
 const IDLE_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// Long enough for a full pass at a small MTU and a slow connection interval (~105 min worst case
 /// at MTU 23 and 30 ms); the idle timeout ends an abandoned session much sooner.
@@ -188,17 +205,19 @@ struct Info {
     /// `HASH_SKIPPED` if the hash was skipped (the previous boot died in it).
     read_errors: u32,
     flash_sha256: [u8; 32],
+    efuse_snapshot: [u8; EFUSE_BYTES],
 }
 
 impl Info {
     const MAGIC: &'static [u8; 8] = b"XDUMPINF";
-    const VERSION: u32 = if cfg!(feature = "matter") { 4 } else { 3 };
+    const VERSION: u32 = 5;
     const WORDS: usize = 18;
-    const LEN: usize = 8 + 4 * Self::WORDS + 32;
+    const LEN: usize = 8 + 4 * Self::WORDS + 32 + EFUSE_BYTES;
 
     /// `XDUMPINF | version | flash_size | chunk | stage0_ran | stage0 status | detail | this | other
     /// | seq0 | seq1 | new_seq | other_len | copy status | copy_len | read_errors | writer | boots
-    /// | panic_step | sha256(flash)[32]` = 112 bytes (120 with the record's offset and CRC).
+    /// | panic_step | sha256(flash)[32] | eFuse RDATA[124]` = 236 bytes
+    /// (244 with the record's offset and CRC).
     fn encode(&self, out: &mut [u8]) -> usize {
         let s = &self.stage0;
         let words: [u32; Self::WORDS] = [
@@ -225,7 +244,9 @@ impl Info {
         for (i, w) in words.iter().enumerate() {
             out[8 + 4 * i..12 + 4 * i].copy_from_slice(&w.to_le_bytes());
         }
-        out[8 + 4 * Self::WORDS..Self::LEN].copy_from_slice(&self.flash_sha256);
+        let hash_end = 8 + 4 * Self::WORDS + 32;
+        out[8 + 4 * Self::WORDS..hash_end].copy_from_slice(&self.flash_sha256);
+        out[hash_end..Self::LEN].copy_from_slice(&self.efuse_snapshot);
         Self::LEN
     }
 }
@@ -469,20 +490,17 @@ async fn main(_s: Spawner) {
         flash.writer
     );
 
-    #[cfg(not(feature = "matter"))]
-    let base = 0;
     #[cfg(feature = "matter")]
-    let (base, capacity) = match s0
+    if s0
         .filter(|r| r.status == 0 && first)
         .and_then(|r| matter::source(&mut flash, r.this, r.other, r.other_len))
+        .is_none()
     {
-        Some(range) => range,
-        None => {
-            xlog!(E, "Matter return image unavailable, no backup session");
-            session_end(xiaomi_next)
-        }
-    };
-    // 2. Copy the application only after restoring its boot selection.
+        xlog!(E, "Matter return image unavailable, no backup session");
+        session_end(xiaomi_next)
+    }
+    let base = 0;
+    // 2. Copy the application after restoring its boot selection.
     let mut copy = CopyStatus::Skipped;
     let mut copy_len = 0;
     if let Some(r) = s0 {
@@ -558,12 +576,6 @@ async fn main(_s: Spawner) {
             read_errors
         );
     }
-    let mut hex = [0u8; 65];
-    for (i, b) in sha.iter().enumerate() {
-        hex[2 * i] = b"0123456789abcdef"[(b >> 4) as usize];
-        hex[2 * i + 1] = b"0123456789abcdef"[(b & 15) as usize];
-    }
-    xlog!(I, "flash %u bytes, sha256 %s", capacity, hex.as_ptr());
 
     let info = Info {
         flash_size: capacity,
@@ -585,6 +597,7 @@ async fn main(_s: Spawner) {
         copy_len,
         read_errors,
         flash_sha256: sha,
+        efuse_snapshot: efuse_snapshot(),
     };
     let mut streamer = Streamer {
         flash,

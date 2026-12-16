@@ -14,10 +14,10 @@ Prepare the [BLE client](docs/BACKUP.md#prepare-the-client) before installing th
 
 | Installed firmware | Package | What you receive | Next boot |
 | --- | --- | --- | --- |
-| Xiaomi | `xdumper-ota.bin` from XDUMPER | The post-installation flash snapshot described below | Xiaomi |
-| IoT Liberator Matter 0.9.1 | `xdumper-matter-ota.bin` from the matching Matter build | The signed ESP32 application only | Matter |
+| Xiaomi | xdumper-xiaomi.bin from the 0.9.1 local build | The complete post-installation SPI flash snapshot and readable eFuse registers | Xiaomi |
+| IoT Liberator Matter 0.9.1 | xdumper-matter-ota.bin from the matching Matter build | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 
-**Matter support is in testing.** The owner requests a single maintenance boot over the local network. The Matter build leaves Wi-Fi settings, fabric keys, pairing data and other private storage out of the backup. The normal Matter update channel continues to accept only newer firmware for the installed project. [See the Matter backup guide](docs/BACKUP.md#matter-application-backup).
+**Matter support is in testing.** The owner requests a single maintenance boot over the local network. The signed companion preserves the previous Matter application as the return target and sends the full flash backup over authenticated BLE. Wi-Fi settings, pairing data and other private storage are included. The normal Matter update channel continues to accept only newer firmware for the installed project. [See the backup guide](docs/BACKUP.md#matter-and-xiaomi-full-flash-backup).
 
 ## Tested on three appliances
 
@@ -56,7 +56,7 @@ After authentication, the client receives **236-byte chunks** over BLE. CRC-32 c
 MATCHES the unit's own SHA-256
 ```
 
-**Keep the backup private.** It can contain Wi-Fi credentials and device secrets. Authentication controls who can request the data. XDUMPER does not encrypt the stream at the application layer. Use a controlled radio environment and keep dumps, tokens and logs out of GitHub.
+**Keep the backup private.** Flash and eFuse files can contain Wi-Fi credentials, pairing data and device secrets. Hardware read-protected eFuse values cannot be recovered in software. Authentication controls who can request the data. XDUMPER does not encrypt the stream at the application layer. Use a controlled radio environment and keep dumps, tokens and logs out of GitHub.
 
 ## Inside the project
 

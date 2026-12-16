@@ -78,8 +78,11 @@ def parse_info(data):
     if data[:8] != b"XDUMPINF":
         raise ValueError("bad INFO magic")
     version = struct.unpack_from("<I", data, 8)[0]
-    if version not in (3, 4):
-        raise ValueError(f"INFO version {version}, this client reads versions 3 and 4")
+    if version not in (3, 5):
+        raise ValueError(f"INFO version {version}, this client reads versions 3 and 5")
+    expected = 236 if version == 5 else 112
+    if len(data) != expected:
+        raise ValueError(f"INFO version {version} requires {expected} bytes")
     w = struct.unpack_from("<18I", data, 8)
 
     def s32(x):
@@ -87,7 +90,8 @@ def parse_info(data):
 
     return {
         "version": w[0],
-        "scope": "matter-signed-app" if version == 4 else "spi-flash",
+        "scope": "spi-flash-and-efuse" if version == 5 else "spi-flash",
+        "efuse_snapshot": data[112:236] if version == 5 else None,
         "flash_size": w[1],
         "chunk": w[2],
         "stage0_ran": bool(w[3]),
@@ -118,7 +122,7 @@ class Dump:
     """What has arrived so far, from either transfer mode."""
 
     def __init__(self):
-        self.info = self.image = self.missing = None
+        self.info = self.image = self.missing = self.efuse = None
         self.bad = self.records = self.total = 0
         self.t0 = time.monotonic()
 
@@ -137,6 +141,7 @@ class Dump:
         if off == INFO_OFFSET:
             if self.info is None:
                 self.info = parse_info(data)
+                self.efuse = self.info.pop("efuse_snapshot")
                 size = self.info["flash_size"]
                 self.image = bytearray(b"\xff" * size)
                 self.missing = set(range(0, size, self.info["chunk"]))
@@ -374,22 +379,32 @@ async def dump(args):
             f"{len(d.missing)} chunks still missing after {args.max_passes} retries, e.g. "
             f"{', '.join(hex(o) for o in sorted(d.missing)[:8])}"
         )
-    with open(args.out, "wb") as f:
-        f.write(d.image)
-    with open(args.out + ".info.json", "w") as f:
-        json.dump(
-            dict(
-                d.info,
-                local_sha256=digest,
-                records=d.records,
-                crc_errors=d.bad,
-                mode=mode,
-                seconds=round(elapsed),
-                missing=sorted(d.missing),
-            ),
-            f,
-            indent=1,
-        )
+    def private_write(path, data):
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as output:
+            os.fchmod(output.fileno(), 0o600)
+            output.write(data)
+
+    private_write(args.out, d.image)
+    efuse_digest = None
+    if d.efuse is not None:
+        efuse_digest = hashlib.sha256(d.efuse).hexdigest()
+        private_write(args.out + ".efuse.bin", d.efuse)
+        print(f"{args.out}.efuse.bin: {len(d.efuse)} readable eFuse bytes sha256={efuse_digest}")
+    report = dict(
+        d.info,
+        local_sha256=digest,
+        efuse_sha256=efuse_digest,
+        efuse_bytes=len(d.efuse) if d.efuse is not None else 0,
+        efuse_rd_dis=(int.from_bytes(d.efuse[:4], "little") >> 16) & 0xF
+        if d.efuse is not None else None,
+        records=d.records,
+        crc_errors=d.bad,
+        mode=mode,
+        seconds=round(elapsed),
+        missing=sorted(d.missing),
+    )
+    private_write(args.out + ".info.json", (json.dumps(report, indent=1) + "\n").encode())
     if d.info["read_errors"] == HASH_SKIPPED:
         print(
             "the unit skipped its hash (its previous boot died hashing): nothing to compare against"

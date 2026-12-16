@@ -8,13 +8,15 @@ If the form is unavailable, open an issue titled **Request for a private securit
 
 Include the commit, appliance model, original firmware version, test environment and observed impact. Describe whether the issue appeared during OTA, boot selection, slot replacement, BLE access, transfer verification or reboot. A short example using synthetic data is ideal. There is no need to repeat a risky test on a device.
 
-**Keep private data out of every report, including private advisories.** Omit raw flash, device files, account data, keys, tokens, DIDs, radio addresses, Wi-Fi details, full logs and packet captures. Use invented values in examples.
+**Keep private data out of every report, including private advisories.** Omit raw flash, eFuse snapshots, device files, account data, keys, tokens, DIDs, radio addresses, Wi-Fi details, full logs and packet captures. Use invented values in examples.
 
 ## Backup privacy
 
 The client proves knowledge of a device token. The DID is visible during the exchange. A device can retain older token values in flash, so a change of token alone does not guarantee that earlier values have stopped working.
 
-The application adds no encryption to the backup stream. A successful challenge and matching SHA-256 digest tell you about access and transfer integrity. They do not provide confidentiality. Use a controlled radio environment and protect both the output directory and the computer receiving the backup.
+The application adds no encryption to the backup stream. A successful challenge and matching SHA-256 digest tell you about access and transfer integrity. They do not provide confidentiality. Use a controlled radio environment and protect both the output directory and the computer receiving the backup. The
+0.9.1 eFuse file contains all software-readable RDATA registers. Values hidden
+by hardware read protection cannot be recovered through this interface.
 
 ## Supported code
 
