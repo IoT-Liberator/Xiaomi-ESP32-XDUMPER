@@ -16,7 +16,8 @@ The download above is for Xiaomi firmware. If the device runs Matter, choose the
 
 | Installed firmware | Package | What you receive | Next boot |
 | --- | --- | --- | --- |
-| Xiaomi | [xdumper-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/download/v0.9.1/xdumper-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Xiaomi |
+| Xiaomi | [xdumper-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/xdumper-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Xiaomi |
+| IoT Liberator Matter 0.9.2 | [xdumper-matter-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/download/v0.9.2/xdumper-matter-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 | IoT Liberator Matter 0.9.1 | [xdumper-matter-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/download/v0.9.1/xdumper-matter-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 
 The owner requests a single Matter maintenance boot over the local network. The signed companion preserves the previous Matter application as the return target and sends the full flash backup over authenticated BLE. Wi-Fi settings, pairing data and other private storage are included. The normal Matter update channel continues to accept only newer firmware for the installed project. [See the backup guide](docs/BACKUP.md#matter-and-xiaomi-full-flash-backup).
