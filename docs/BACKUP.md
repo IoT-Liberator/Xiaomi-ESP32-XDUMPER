@@ -26,7 +26,7 @@ xdumper-matter-ota.bin from the Matter build and the authenticated LAN
 maintenance operation miIO.xdumper. An appliance running 0.9.0 needs its
 ordinary signed firmware update first. Preserve any original Xiaomi slot
 you still need. Running the companion overwrites the inactive slot.
-The 0.9.1 companion is a local candidate, not a published release asset.
+The [Matter 0.9.1 release](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/tag/v0.9.1) includes the signed companion. The [XDUMPER release](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/tag/v0.9.1) provides `xdumper-ota.bin` for compatible Xiaomi firmware.
 
 The updater checks the Matter header, release version, application descriptor
 and signature. The companion selects the previous Matter application for
@@ -46,7 +46,7 @@ rebooted into Matter 0.9.1. Flash prefixes in both application slots matched
 the exact signed Matter application installed during the test. That installed
 application was an earlier 0.9.1 candidate. Matter applications rebuilt
 after removal of the `replace_stock` gate differ and have only simulator
-validation so far; the tested XDUMPER companion image itself is unchanged.
+validation so far. The digest above identifies the tested companion build.
 
 Use the **current Matter LAN token** in the private client file. The companion
 reads it from the live Wi-Fi broker journal in the device-record range and

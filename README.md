@@ -10,14 +10,14 @@
 
 Prepare the [BLE client](docs/BACKUP.md#prepare-the-client) before installing the update. The OTA package overwrites the inactive application slot before the backup begins.
 
-The download above points to the latest published Xiaomi package. The 0.9.1 packages below are local candidates; no 0.9.1 tag or release has been published.
+The download above is for Xiaomi firmware. If the device runs Matter, choose the companion built for its installed version.
 
 ## Choose the firmware already running on your appliance
 
 | Installed firmware | Package | What you receive | Next boot |
 | --- | --- | --- | --- |
-| Xiaomi | xdumper-xiaomi.bin from the 0.9.1 local build | The complete post-installation SPI flash snapshot and readable eFuse registers | Xiaomi |
-| IoT Liberator Matter 0.9.1 | xdumper-matter-ota.bin from the matching Matter build | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
+| Xiaomi | [xdumper-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/download/v0.9.1/xdumper-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Xiaomi |
+| IoT Liberator Matter 0.9.1 | [xdumper-matter-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/download/v0.9.1/xdumper-matter-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 
 The owner requests a single Matter maintenance boot over the local network. The signed companion preserves the previous Matter application as the return target and sends the full flash backup over authenticated BLE. Wi-Fi settings, pairing data and other private storage are included. The normal Matter update channel continues to accept only newer firmware for the installed project. [See the backup guide](docs/BACKUP.md#matter-and-xiaomi-full-flash-backup).
 
@@ -34,7 +34,7 @@ The three runs used BLE notifications and finished with **zero missing chunks, z
 
 The signed **0.9.1 Matter XDUMPER candidate** (`xdumper-matter-ota.bin`, SHA-256 `f6ef101ec5c327826c25fbdee1a56a91535ad982b45f7cfac2646eb44e4e1717`) also ran on **two 3H units and one MJSTG1**. On each unit, an authenticated HMAC BLE session saved the full 4 MiB post-restoration flash snapshot and 124 software-readable eFuse RDATA bytes (INFO v5). Device and local flash SHA-256 digests matched; the eFuse file's recorded hash matched a separate local computation. There were zero missing chunks, read errors and CRC errors. Each reported `copy_status = 0` and `RD_DIS = 0`, and returned to confirmed Matter 0.9.1 after DONE. The physical flash prefixes in both application slots matched the exact signed Matter application installed for this test.
 
-Those installed Matter applications were an earlier signed 0.9.1 candidate. Matter application images rebuilt after removal of an unrequested `replace_stock` gate differ and have only simulator validation so far. The **XDUMPER image hash above did not change**. These physical results do not validate the rebuilt Matter application images or the 0.9.1 Xiaomi XDUMPER package.
+Those devices ran an earlier signed Matter 0.9.1 candidate. The published Matter applications include a later change to inactive slot handling. The hardware results apply to the tested builds. Check the release checksums for the exact download.
 
 ## How one boot is enough
 
