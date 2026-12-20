@@ -42,6 +42,27 @@ The package name `ble-dumper` is intentional. The firmware recognizes its own ap
 | `build/xdumper.bin` | ESP32 application image |
 | `build/xdumper-ota.bin` | Application with the CRC trailer for the [OTA workflow](BACKUP.md#provision-over-the-air) |
 
+## Matter companion
+
+Run the host tests above again with `--features matter`. The extra suite
+covers both slot orders, signature extent, complete flash hashing, storage
+preservation and selection of the original Matter app on restart. The
+client checks INFO version 5 and saves the readable eFuse snapshot separately.
+
+```sh
+cargo build --release --locked --features matter
+python3 tools/mkimage.py \
+  target/xtensa-esp32-none-elf/release/ble-dumper \
+  build/xdumper-matter-app.bin --objdump xtensa-esp-elf-objdump
+```
+
+The executable name stays the same. The image descriptor becomes
+`xdumper-matter`. This intermediate is unsigned and has no Xiaomi trailer.
+The [Matter firmware repository](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter)
+builds a pinned revision in a separate job, signs this intermediate with
+the ESP32 release key, and verifies the final Matter OTA payload. The XDUMPER
+workflow has no access to that key.
+
 ## Automated releases
 
 [GitHub Actions](../.github/workflows/firmware.yml) runs the host suite and builds the OTA package on Ubuntu for pull requests and pushes to `main`. A `v*.*.*` tag runs the same [build script](../tools/ci-build.sh) from the tagged commit and publishes `xdumper-ota.bin` and `SHA256SUMS` as [release assets](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases).
@@ -50,7 +71,7 @@ For a release, update the package version in `Cargo.toml` and `Cargo.lock` so th
 
 ## How the image fits in RAM
 
-The [linker layout](../ld/xdump_memory.x) places code and constants in internal RAM. The stock bootloader can load only part of the executable address range directly. The [image builder](../tools/mkimage.py) stages the remaining code in available data RAM and records where each section belongs. At boot, [the startup code](../src/stage0.rs) copies the staged sections into place before the normal Rust runtime starts.
+The [linker layout](../ld/xdump_memory.x) places code and constants in internal RAM. The Matter token reader occupies RTC fast instruction RAM. The stock bootloader can load only part of the executable address range directly. The [image builder](../tools/mkimage.py) stages the remaining code in available data RAM and records where each section belongs. At boot, [the startup code](../src/stage0.rs) copies the staged sections into place before the normal Rust runtime starts.
 
 The packer replays those moves against the ELF and inspects early calls with objdump. A successful run includes these two lines.
 

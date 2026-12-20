@@ -20,7 +20,7 @@ pub fn write_table(flash: &mut [u8], partitions: &[Partition<'_>]) {
 
 /// One mock segment with an application descriptor, XOR checksum and SHA-256.
 /// The entry point and load address stay zero. The host only parses this data.
-fn mock_image(project: &str, data_len: usize) -> Vec<u8> {
+pub fn mock_image(project: &str, data_len: usize) -> Vec<u8> {
     let mut image = vec![0u8; 32 + data_len];
     image[0] = 0xE9;
     image[1] = 1;

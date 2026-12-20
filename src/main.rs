@@ -17,6 +17,10 @@
 #[macro_use]
 mod rom;
 mod auth;
+#[cfg(feature = "matter")]
+mod matter;
+#[cfg(feature = "matter")]
+mod nvs_token;
 mod otasel;
 mod persist;
 mod restore;
@@ -44,7 +48,22 @@ use esp_radio::ble::controller::BleConnector;
 use trouble_host::att::{AttClient, AttReq};
 use trouble_host::prelude::*;
 
+#[cfg(not(feature = "matter"))]
 esp_bootloader_esp_idf::esp_app_desc!();
+#[cfg(feature = "matter")]
+use esp_bootloader_esp_idf as boot;
+#[cfg(feature = "matter")]
+boot::esp_app_desc!(
+    env!("CARGO_PKG_VERSION"),
+    "xdumper-matter",
+    boot::BUILD_TIME,
+    boot::BUILD_DATE,
+    boot::ESP_IDF_COMPATIBLE_VERSION,
+    boot::MMU_PAGE_SIZE,
+    0,
+    u16::MAX,
+    boot::SECURE_VERSION
+);
 
 /// Bytes of flash per chunk. A notification is 4 (L2CAP) + 3 (ATT) + 4 + 236 + 4 = 251 bytes: exactly
 /// one link-layer packet at the maximum LE data length, so none is split in two.
@@ -66,6 +85,7 @@ const RNG_DATA: usize = 0x3FF7_5144;
 
 /// miIO token candidates from the data partitions of at most 256 KiB (auth.rs), from the table
 /// `otasel` found (0x8000 if it found none).
+#[cfg(not(feature = "matter"))]
 fn find_tokens(flash: &mut RtFlash<'_>, out: &mut [[u8; 16]; auth::MAX_TOKENS]) -> usize {
     let mut n = 0;
     let mut table = [0u32; 0xC00 / 4];
@@ -113,6 +133,23 @@ fn find_tokens(flash: &mut RtFlash<'_>, out: &mut [[u8; 16]; auth::MAX_TOKENS]) 
 fn efuse_did() -> u64 {
     let w = |i: usize| unsafe { ((EFUSE_BASE + 0x078 + 4 * i) as *const u32).read_volatile() };
     ((w(0).swap_bytes() as u64) << 32) | w(1).swap_bytes() as u64
+}
+
+/// A read-only snapshot of every classic ESP32 eFuse RDATA register.
+/// BLK0 has seven words. BLK1, BLK2 and BLK3 have eight each. Hardware
+/// read protection may make a block unreadable, as indicated by RD_DIS.
+const EFUSE_BYTES: usize = 31 * 4;
+
+fn efuse_snapshot() -> [u8; EFUSE_BYTES] {
+    let mut snapshot = [0u8; EFUSE_BYTES];
+    for index in 0..31usize {
+        let reg = if index < 7 { index } else { index + 7 };
+        unsafe {
+            let value = ((EFUSE_BASE + reg * 4) as *const u32).read_volatile();
+            (snapshot.as_mut_ptr().add(index * 4) as *mut u32).write_unaligned(value);
+        }
+    }
+    snapshot
 }
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(10 * 60);
@@ -171,17 +208,19 @@ struct Info {
     /// `HASH_SKIPPED` if the hash was skipped (the previous boot died in it).
     read_errors: u32,
     flash_sha256: [u8; 32],
+    efuse_snapshot: [u8; EFUSE_BYTES],
 }
 
 impl Info {
     const MAGIC: &'static [u8; 8] = b"XDUMPINF";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 5;
     const WORDS: usize = 18;
-    const LEN: usize = 8 + 4 * Self::WORDS + 32;
+    const LEN: usize = 8 + 4 * Self::WORDS + 32 + EFUSE_BYTES;
 
     /// `XDUMPINF | version | flash_size | chunk | stage0_ran | stage0 status | detail | this | other
     /// | seq0 | seq1 | new_seq | other_len | copy status | copy_len | read_errors | writer | boots
-    /// | panic_step | sha256(flash)[32]` = 112 bytes (120 with the record's offset and CRC).
+    /// | panic_step | sha256(flash)[32] | eFuse RDATA[124]` = 236 bytes
+    /// (244 with the record's offset and CRC).
     fn encode(&self, out: &mut [u8]) -> usize {
         let s = &self.stage0;
         let words: [u32; Self::WORDS] = [
@@ -208,7 +247,9 @@ impl Info {
         for (i, w) in words.iter().enumerate() {
             out[8 + 4 * i..12 + 4 * i].copy_from_slice(&w.to_le_bytes());
         }
-        out[8 + 4 * Self::WORDS..Self::LEN].copy_from_slice(&self.flash_sha256);
+        let hash_end = 8 + 4 * Self::WORDS + 32;
+        out[8 + 4 * Self::WORDS..hash_end].copy_from_slice(&self.flash_sha256);
+        out[hash_end..Self::LEN].copy_from_slice(&self.efuse_snapshot);
         Self::LEN
     }
 }
@@ -291,6 +332,7 @@ fn session_end(to_xiaomi: bool) -> ! {
 /// Serves records: INFO, then the flash chunk by chunk, then INFO again.
 struct Streamer<'d> {
     flash: RtFlash<'d>,
+    base: u32,
     capacity: u32,
     info: [u8; Info::LEN],
     cursor: u32,
@@ -375,7 +417,7 @@ impl Streamer<'_> {
         } else {
             let mut words = [0u32; CHUNK_DATA / 4];
             let len = (self.capacity - off).min(CHUNK_DATA as u32) as usize;
-            if !restore::read_retry(&mut self.flash, off, &mut words[..len / 4]) {
+            if !restore::read_retry(&mut self.flash, self.base + off, &mut words[..len / 4]) {
                 // Served with a CRC that cannot match: the client drops it and gets the chunk again
                 // on the next pass; substitute bytes never pass as flash content.
                 words.fill(0xEEEE_EEEE);
@@ -451,7 +493,17 @@ async fn main(_s: Spawner) {
         flash.writer
     );
 
-    // 2. Replace our own slot with the Xiaomi image (first boot of an attempt only).
+    #[cfg(feature = "matter")]
+    if s0
+        .filter(|r| r.status == 0 && first)
+        .and_then(|r| matter::source(&mut flash, r.this, r.other, r.other_len))
+        .is_none()
+    {
+        xlog!(E, "Matter return image unavailable, no backup session");
+        session_end(xiaomi_next)
+    }
+    let base = 0;
+    // 2. Copy the application after restoring its boot selection.
     let mut copy = CopyStatus::Skipped;
     let mut copy_len = 0;
     if let Some(r) = s0 {
@@ -481,7 +533,7 @@ async fn main(_s: Spawner) {
     match copy {
         CopyStatus::Done => xlog!(
             I,
-            "Xiaomi image copied over our slot and verified (%u bytes)",
+            "Original image copied over our slot and verified (%u bytes)",
             copy_len
         ),
         CopyStatus::Skipped => xlog!(I, "copy skipped: our slot left as it is"),
@@ -497,7 +549,15 @@ async fn main(_s: Spawner) {
     // Access control: the challenge needs this unit's token; without one nobody could answer it.
     let did = efuse_did();
     let mut tokens = [[0u8; 16]; auth::MAX_TOKENS];
+    #[cfg(not(feature = "matter"))]
     let ntokens = find_tokens(&mut flash, &mut tokens);
+    #[cfg(feature = "matter")]
+    let ntokens = if let Some(token) = nvs_token::current(&mut flash) {
+        tokens[0] = token;
+        1
+    } else {
+        0
+    };
     xlog!(
         I,
         "DID %u, %u token candidate(s)",
@@ -512,13 +572,13 @@ async fn main(_s: Spawner) {
         session_end(to_xiaomi);
     }
 
-    // 3. Hash the whole flash, as it will be served (skipped if the last boot died in it).
+    // 3. Hash the exact backup range, as it will be served (skipped if the last boot died in it).
     let (sha, read_errors) = if panic_step == persist::STEP_HASH {
         xlog!(W, "hash skipped: the last boot died in it");
         ([0u8; 32], HASH_SKIPPED)
     } else {
         persist::step(persist::STEP_HASH);
-        restore::sha256_range(&mut flash, 0, capacity, &mut rom::wdt_feed)
+        restore::sha256_range(&mut flash, base, capacity, &mut rom::wdt_feed)
     };
     if read_errors != 0 && read_errors != HASH_SKIPPED {
         xlog!(
@@ -527,12 +587,6 @@ async fn main(_s: Spawner) {
             read_errors
         );
     }
-    let mut hex = [0u8; 65];
-    for (i, b) in sha.iter().enumerate() {
-        hex[2 * i] = b"0123456789abcdef"[(b >> 4) as usize];
-        hex[2 * i + 1] = b"0123456789abcdef"[(b & 15) as usize];
-    }
-    xlog!(I, "flash %u bytes, sha256 %s", capacity, hex.as_ptr());
 
     let info = Info {
         flash_size: capacity,
@@ -554,9 +608,11 @@ async fn main(_s: Spawner) {
         copy_len,
         read_errors,
         flash_sha256: sha,
+        efuse_snapshot: efuse_snapshot(),
     };
     let mut streamer = Streamer {
         flash,
+        base,
         capacity,
         info: [0; Info::LEN],
         cursor: INFO_OFFSET,
@@ -724,7 +780,7 @@ async fn watchdog(session: &Session) {
                 );
             }
             if session.to_xiaomi {
-                xlog!(I, "rebooting into Xiaomi");
+                xlog!(I, "rebooting into previous application");
             }
             Timer::after_millis(200).await;
             session_end(session.to_xiaomi);
@@ -988,11 +1044,7 @@ async fn serve<P: PacketPool>(
                                 left = count.unwrap_or(u32::MAX).max(1);
                                 progress.restart(off);
                                 if off == INFO_OFFSET {
-                                    xlog!(
-                                        I,
-                                        "client: stream the whole flash (ATT MTU %u)",
-                                        mtu as u32
-                                    );
+                                    xlog!(I, "client: stream the backup (ATT MTU %u)", mtu as u32);
                                 } else if left == u32::MAX {
                                     xlog!(I, "client: stream from 0x%06x", off);
                                 } else {

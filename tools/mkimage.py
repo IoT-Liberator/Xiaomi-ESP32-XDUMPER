@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """ELF -> ESP32 app image for the stock ESP-IDF v3.1.4 bootloader, RAM-only, with staged code.
 
-The image has no flash-mapped segments. Code the bootloader cannot load (anything outside
+The Xiaomi image has no flash-mapped segments. For ESP-IDF 6 the Matter image includes
+two mapped records with build metadata. All executable code and constants still run in RAM.
+Code the bootloader cannot load (anything outside
 0x40080000..0x400A0000: the APP cache block 0x40078000.. and SRAM1 0x400A0000..) is put in free
 DRAM instead ("staged"), and `XDUMP_RELOC` in .data is patched with [source, destination, length]
 entries for stage 1 (src/stage0.rs) to copy it into place before anything else runs.
@@ -40,6 +42,7 @@ EXEC_TARGETS = [
     (0x40078000, 0x40080000),
     (0x40080000, 0x400A0000),
     (0x400A0000, 0x400B8000),
+    (0x400C0000, 0x400C2000),  # RTC fast RAM: Matter NVS reader, staged by stage 1
 ]
 
 
@@ -164,8 +167,6 @@ def build(entry, segs, syms):
 
     image_segs = sorted(direct, key=lambda s: (s[0] >= 0x40000000, s[0]))
     image_segs += [(src, d) for src, _, d in relocs]
-    if len(image_segs) > 16:
-        fail("more than 16 segments")
     first_addr, first = image_segs[0]
     if struct.unpack_from("<I", first, 0)[0] != APPDESC_MAGIC:
         fail("the first segment does not start with esp_app_desc_t")
@@ -174,6 +175,17 @@ def build(entry, segs, syms):
     ):
         fail(f"entry {entry:#x} is not in code the bootloader loads")
 
+    if first[48:80].split(b"\0", 1)[0] == b"xdumper-matter":
+        # ESP-IDF 6 set_cache_and_start_app configures both cache buses before
+        # calling the entry point, even when the ELF was linked entirely in RAM.
+        # Supply one descriptor field in each mapping. The MMU requires the
+        # virtual and physical offsets inside a 64 KiB page to match.
+        offset = 24 + sum(8 + len(data) for _, data in image_segs)
+        for base, field in ((0x3F400000, first[48:80]), (0x400D0000, first[16:48])):
+            image_segs.append((base + ((offset + 8) % 65536), field))
+            offset += 8 + len(field)
+    if len(image_segs) > 16:
+        fail("more than 16 segments")
     out = bytearray(
         struct.pack("<BBBBI", 0xE9, len(image_segs), *STOCK_FLASH_BYTES, entry)
     )

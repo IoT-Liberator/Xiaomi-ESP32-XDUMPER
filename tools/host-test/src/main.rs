@@ -3,10 +3,20 @@
 #[path = "../../../src/auth.rs"]
 mod auth;
 mod fixture;
+#[cfg(feature = "matter")]
+#[path = "../../../src/matter.rs"]
+mod matter;
+#[cfg(feature = "matter")]
+#[path = "../../../src/nvs_token.rs"]
+mod nvs_token;
 #[path = "../../../src/otasel.rs"]
 mod otasel;
 #[path = "../../../src/restore.rs"]
 mod restore;
+#[cfg(feature = "matter")]
+mod return_to_matter;
+#[cfg(all(feature = "matter", test))]
+mod nvs_token_case;
 #[path = "../../../src/sha256.rs"]
 mod sha256;
 use otasel::*;
@@ -84,9 +94,13 @@ fn hex(b: &[u8]) -> String {
 }
 
 fn main() {
+    #[cfg(not(feature = "matter"))]
     backup_regression();
+    #[cfg(feature = "matter")]
+    return_to_matter::run();
 }
 
+#[cfg(not(feature = "matter"))]
 #[cfg_attr(test, test)]
 fn backup_regression() {
     let (dump, img) = fixture::backup_case();

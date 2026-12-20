@@ -10,7 +10,8 @@
      0x400A0000..0x400B7FFF is DRAM 0x3FFFFFFF..0x3FFE8000, above the ROM data (0x3FFE0000+,
      0x3FFE3F20+) and the ROM PRO/APP stacks (0x3FFE1320..0x3FFE7E30), which stay untouched.
      The bootloader cannot load SRAM1 (its own data lives there while it runs).
-   Code the bootloader cannot load (iram_low_seg, and iram_seg above 0x400A0000) is staged in free
+   - RTC fast instruction RAM 0x400C0000..0x400C1FFF: the Matter-only NVS token reader.
+   Code the bootloader cannot load (iram_low_seg, iram_seg above 0x400A0000 and RTC fast RAM) is staged in free
    DRAM by tools/mkimage.py and copied into place by stage 1 (src/stage0.rs), which itself sits in
    `.xdump_boot` at the start of iram_seg and calls nothing.
 
