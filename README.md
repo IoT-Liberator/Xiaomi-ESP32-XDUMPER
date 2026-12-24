@@ -26,12 +26,15 @@ The owner requests a single Matter maintenance boot over the local network. The 
 
 The published Xiaomi workflow in **0.9.0** backed up **two Mi Air Purifier 3H units and one Mi Robot Vacuum-Mop Essential** over Bluetooth LE. Each appliance reported a verified copy of its original application in the update slot. All three 4 MiB backups matched the SHA-256 digest computed on the device.
 
-| Appliance | Units | Flash per unit | BLE transfer time | SHA-256 |
-| --- | :---: | :---: | --- | :---: |
-| Mi Air Purifier 3H (`zhimi.airpurifier.mb3`) | 2 | 4 MiB | 6 min 35 s and 7 min 03 s | 2/2 matched |
-| Mi Robot Vacuum-Mop Essential · MJSTG1 (`mijia.vacuum.v2`) | 1 | 4 MiB | 6 min 01 s | 1/1 matched |
+| Appliance | Package | Units | Flash per unit | BLE transfer time | SHA-256 |
+| --- | :---: | :---: | :---: | --- | :---: |
+| Mi Air Purifier 3H (`zhimi.airpurifier.mb3`) | 0.9.0 | 2 | 4 MiB | 6 min 35 s and 7 min 03 s | 2/2 matched |
+| Mi Robot Vacuum-Mop Essential · MJSTG1 (`mijia.vacuum.v2`) | 0.9.0 | 1 | 4 MiB | 6 min 01 s | 1/1 matched |
+| Xiaomi Smart Air Purifier 4 Pro (`zhimi.airp.vb4`) | 0.9.2 | 1 | 4 MiB | 6 min 17 s | 1/1 matched |
 
-The three runs used BLE notifications and finished with **zero missing chunks, zero read errors and zero CRC errors**. Times cover the transfer on those devices, excluding OTA installation and startup.
+All four runs used BLE notifications and finished with **zero missing chunks, zero read errors and zero CRC errors**. Times cover the transfer on those devices, excluding OTA installation and startup.
+
+The **4 Pro** ran Xiaomi firmware 2.2.10, whose stock updater accepted the published 0.9.2 `xdumper-ota.bin`. The session also saved the 124 readable eFuse bytes with `RD_DIS = 0`. XDUMPER reported `copy_status = 0`, and the unit restarted on Xiaomi 2.2.10. Its partition table matches the 3H table, while its bootloader differs from the 3H unit used for comparison. The backup covers the ESP32 only.
 
 The signed **0.9.1 Matter XDUMPER candidate** (`xdumper-matter-ota.bin`, SHA-256 `f6ef101ec5c327826c25fbdee1a56a91535ad982b45f7cfac2646eb44e4e1717`) also ran on **two 3H units and one MJSTG1**. On each unit, an authenticated HMAC BLE session saved the full 4 MiB post-restoration flash snapshot and 124 software-readable eFuse RDATA bytes (INFO v5). Device and local flash SHA-256 digests matched; the eFuse file's recorded hash matched a separate local computation. There were zero missing chunks, read errors and CRC errors. Each reported `copy_status = 0` and `RD_DIS = 0`, and returned to confirmed Matter 0.9.1 after DONE. The physical flash prefixes in both application slots matched the exact signed Matter application installed for this test.
 
