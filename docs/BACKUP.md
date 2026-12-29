@@ -21,12 +21,12 @@ Choose a new private destination for each session. The client writes the output 
 
 ## Matter and Xiaomi full-flash backup
 
-On an appliance running IoT Liberator Matter 0.9.1 or 0.9.2, use the matching
+On an appliance running IoT Liberator Matter 0.9.1, 0.9.2 or 0.9.4, use the matching
 xdumper-matter-ota.bin from the Matter build and the authenticated LAN
 maintenance operation miIO.xdumper. An appliance running 0.9.0 needs its
 ordinary signed firmware update first. Preserve any original Xiaomi slot
 you still need. Running the companion overwrites the inactive slot.
-Choose the signed companion for the installed [Matter 0.9.1](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/tag/v0.9.1) or [Matter 0.9.2](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/tag/v0.9.2) version. The [XDUMPER release](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest) provides `xdumper-ota.bin` for compatible Xiaomi firmware.
+Choose `xdumper-matter-ota.bin` from the [Matter release](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases) with the exact installed version. The [XDUMPER release](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest) provides `xdumper-ota.bin` for compatible Xiaomi firmware.
 
 The updater checks the Matter header, release version, application descriptor
 and signature. The companion selects the previous Matter application for
@@ -119,6 +119,6 @@ Check **both** the slot status and the backup result. They answer different ques
 | `MATCHES the unit's own SHA-256` and exit code 0 | All chunks arrived, the ESP32 reported zero read errors and the two digests agree. |
 | `NOT VERIFIED` or a nonzero exit | Treat any output as unverified. A file can exist despite missing bytes, a skipped hash or read errors. |
 
-A complete run produces `flash.bin` and `flash.bin.info.json`. Versions 0.9.1 and 0.9.2 also produce `flash.bin.efuse.bin`. Keep every output private, along with the credential file and terminal output. The backup covers SPI flash after slot replacement. This tool does not write backups back to an appliance.
+A complete run produces `flash.bin` and `flash.bin.info.json`. Versions 0.9.1, 0.9.2 and 0.9.4 also produce `flash.bin.efuse.bin`. Keep every output private, along with the credential file and terminal output. The backup covers SPI flash after slot replacement. This tool does not write backups back to an appliance.
 
 For help, share only the model, versions, transfer mode, numeric status codes and a redacted description in [Discussions](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/discussions).

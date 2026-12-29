@@ -17,6 +17,7 @@ The download above is for Xiaomi firmware. If the device runs Matter, choose the
 | Installed firmware | Package | What you receive | Next boot |
 | --- | --- | --- | --- |
 | Xiaomi | [xdumper-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-XDUMPER/releases/latest/download/xdumper-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Xiaomi |
+| IoT Liberator Matter 0.9.4 | [xdumper-matter-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/download/v0.9.4/xdumper-matter-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 | IoT Liberator Matter 0.9.2 | [xdumper-matter-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/download/v0.9.2/xdumper-matter-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 | IoT Liberator Matter 0.9.1 | [xdumper-matter-ota.bin](https://github.com/IoT-Liberator/Xiaomi-ESP32-Matter/releases/download/v0.9.1/xdumper-matter-ota.bin) | The complete post-installation SPI flash snapshot and readable eFuse registers | Matter |
 
